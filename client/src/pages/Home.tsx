@@ -31,6 +31,7 @@ import { startLogin } from "@/const";
 import {
   createFirebaseOrder,
   firebaseAuth,
+  isStagingPreview,
   loginWithEmail,
   observeDriverOrders,
   observeDriverProfile,
@@ -345,6 +346,10 @@ function AuthModal({ onClose }: { onClose: () => void }) {
   }, []);
 
   const sendCode = async () => {
+    if (isStagingPreview) {
+      toast.error("La connexion par SMS est désactivée sur cette préversion de test.");
+      return;
+    }
     const digits = phone.replace(/\D/g, "").replace(/^241/, "");
     if (digits.length !== 8) {
       toast.error("Entrez un numéro gabonais valide à 8 chiffres.");
