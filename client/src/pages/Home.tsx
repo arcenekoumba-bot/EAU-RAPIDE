@@ -77,12 +77,6 @@ type Order = {
   createdAt: string;
 };
 
-const fallbackLivreurs: Livreur[] = [
-  { id: "liv-001", name: "Michaël N.", zone: "Akanda · La Sablière", distance: 0.8, rating: 4.9, deliveries: 126, product: "Bidon 20 L", unitPrice: 2500, eta: "15–25 min", verified: true, phone: "+241 06 20 14 88" },
-  { id: "liv-002", name: "Grâce Services", zone: "Av. Jean-Paul II", distance: 1.6, rating: 4.8, deliveries: 89, product: "Bidon 20 L", unitPrice: 2300, eta: "20–30 min", verified: true, phone: "+241 07 42 11 03" },
-  { id: "liv-003", name: "Eau Claire Express", zone: "Angondjé · Centre", distance: 2.4, rating: 4.7, deliveries: 64, product: "Pack bouteilles", unitPrice: 4500, eta: "25–35 min", verified: true, phone: "+241 06 98 73 10" },
-];
-
 const statusStyles: Record<OrderStatus, string> = {
   Demandée: "status-requested",
   Acceptée: "status-accepted",
@@ -216,15 +210,15 @@ function ClientHome({ livreurs, onOrder, onLocate, locationLabel, favoriteIds, o
       </section>
       <section className="quick-stats"><div><strong>15–25</strong><span>min moyen</span></div><div><strong>4.8/5</strong><span>note service</span></div><div><strong>7j/7</strong><span>disponible</span></div></section>
       <section className="section-block"><div className="section-heading"><div><span className="eyebrow">À proximité</span><h2>Livreurs disponibles</h2></div><button className="text-button" onClick={onLocate}><Search size={15} /> Rechercher</button></div><div className="list-stack">{livreurs.map(livreur => <LivreurCard key={livreur.id} livreur={livreur} onOrder={onOrder} isFavorite={favoriteIds.includes(livreur.id)} onToggleFavorite={onToggleFavorite} />)}{livreurs.length === 0 && <div className="empty-state compact"><div className="empty-icon"><Truck size={24} /></div><h2>Aucun livreur disponible pour le moment</h2><p>Les livreurs inscrits et connectés apparaîtront ici dès qu’ils auront publié leur profil.</p></div>}</div></section>
-      <section className="trust-strip"><ShieldCheck size={21} /><div><strong>Des livreurs vérifiés</strong><span>Chaque profil est contrôlé avant d’être visible.</span></div><ChevronRight size={17} /></section>
-      <p className="pilot-note"><CheckCircle2 size={14} /> Mode pilote : les commandes restent enregistrées sur ce téléphone.</p>
+      <section className="trust-strip"><ShieldCheck size={21} /><div><strong>Des livreurs disponibles</strong><span>Les profils publiés et disponibles apparaissent ici.</span></div><ChevronRight size={17} /></section>
+      
     </>
   );
 }
 
-function OrdersView({ orders, onAdvance, onCancel }: { orders: Order[]; onAdvance: (id: string) => void; onCancel: (id: string) => void }) {
+function OrdersView({ orders, onCancel }: { orders: Order[]; onCancel: (id: string) => void }) {
   return (
-    <section className="page-section"><div className="page-heading"><div><span className="eyebrow">Votre activité</span><h1>Mes commandes</h1></div><button className="icon-button"><Bell size={18} /></button></div>{orders.length === 0 ? <div className="empty-state"><div className="empty-icon"><ShoppingBag size={25} /></div><h2>Aucune commande pour le moment</h2><p>Votre prochaine livraison d’eau apparaîtra ici.</p></div> : <div className="list-stack">{orders.map(order => <article className="order-card" key={order.id}><div className="order-card-top"><div><span className="eyebrow">Commande #{order.id.slice(-4)}</span><h2>{order.livreur.name}</h2></div><span className={`status-pill ${statusStyles[order.status]}`}>{order.status}</span></div><div className="order-route"><MapPin size={15} /><span>{order.address}</span><ChevronRight size={16} /></div><div className="order-details"><span>{order.quantity} × {order.livreur.product}</span><strong>{formatPrice(order.total)}</strong></div><div className="order-timeline"><span className={order.status !== "Annulée" ? "timeline-dot done" : "timeline-dot"} /><span className="timeline-line" /><span className={order.status === "Acceptée" || order.status === "En route" || order.status === "Livrée" ? "timeline-dot done" : "timeline-dot"} /><span className="timeline-line" /><span className={order.status === "En route" || order.status === "Livrée" ? "timeline-dot done" : "timeline-dot"} /><span className="timeline-line" /><span className={order.status === "Livrée" ? "timeline-dot done" : "timeline-dot"} /></div><div className="timeline-labels"><span>Demande</span><span>Acceptée</span><span>En route</span><span>Livrée</span></div>{order.status === "Livrée" ? <div className="rating-row"><span>Votre avis</span><span className="stars"><Star size={16} fill="currentColor" /><Star size={16} fill="currentColor" /><Star size={16} fill="currentColor" /><Star size={16} fill="currentColor" /><Star size={16} /></span></div> : order.status !== "Annulée" ? <div className="order-actions"><button className="secondary-small" onClick={() => onAdvance(order.id)}>{order.status === "Demandée" ? "Simuler l’acceptation" : order.status === "Acceptée" ? "Simuler le départ" : "Simuler la livraison"}</button><button className="ghost-small" onClick={() => onCancel(order.id)}>Annuler</button></div> : null}</article>)}</div>}</section>
+    <section className="page-section"><div className="page-heading"><div><span className="eyebrow">Votre activité</span><h1>Mes commandes</h1></div><Bell size={18} color="var(--lagoon)" /></div>{orders.length === 0 ? <div className="empty-state"><div className="empty-icon"><ShoppingBag size={25} /></div><h2>Aucune commande pour le moment</h2><p>Vos demandes réelles et leur progression apparaîtront ici après connexion.</p></div> : <div className="list-stack">{orders.map(order => <article className="order-card" key={order.id}><div className="order-card-top"><div><span className="eyebrow">Commande #{order.id.slice(-4)}</span><h2>{order.livreur.name}</h2></div><span className={`status-pill ${statusStyles[order.status]}`}>{order.status}</span></div><div className="order-route"><MapPin size={15} /><span>{order.address}</span><ChevronRight size={16} /></div><div className="order-details"><span>{order.quantity} × {order.livreur.product}</span><strong>{formatPrice(order.total)}</strong></div><div className="order-timeline"><span className={order.status !== "Annulée" ? "timeline-dot done" : "timeline-dot"} /><span className="timeline-line" /><span className={order.status === "Acceptée" || order.status === "En route" || order.status === "Livrée" ? "timeline-dot done" : "timeline-dot"} /><span className="timeline-line" /><span className={order.status === "En route" || order.status === "Livrée" ? "timeline-dot done" : "timeline-dot"} /><span className="timeline-line" /><span className={order.status === "Livrée" ? "timeline-dot done" : "timeline-dot"} /></div><div className="timeline-labels"><span>Demande</span><span>Acceptée</span><span>En route</span><span>Livrée</span></div>{order.status === "Livrée" ? <div className="rating-row"><span>Votre avis</span><span className="stars"><Star size={16} fill="currentColor" /><Star size={16} fill="currentColor" /><Star size={16} fill="currentColor" /><Star size={16} fill="currentColor" /><Star size={16} /></span></div> : order.status === "Demandée" ? <div className="order-actions"><span className="modal-note">En attente de réponse du livreur</span><button className="ghost-small" onClick={() => onCancel(order.id)}>Annuler la demande</button></div> : order.status === "Annulée" ? null : <p className="modal-note">Votre livreur a mis à jour cette commande. Le statut se synchronise automatiquement.</p>}</article>)}</div>}</section>
   );
 }
 
@@ -263,6 +257,16 @@ function DriverView({ onLogin, userId }: { onLogin: () => void; userId?: string 
     }
   };
 
+  const changeOrderStatus = async (order: FirebaseOrder, status: OrderStatus) => {
+    if (!order.id) return;
+    try {
+      await updateFirebaseOrderStatus(order.id, status);
+      toast.success(status === "Acceptée" ? "Commande acceptée" : status === "Annulée" ? "Demande refusée" : status === "En route" ? "Livraison en cours" : "Livraison terminée");
+    } catch {
+      toast.error("Impossible de mettre à jour cette commande. Vérifiez votre connexion.");
+    }
+  };
+
   const toggleAvailability = async () => {
     if (!profile) {
       toast.error("Enregistrez d’abord votre profil.");
@@ -275,7 +279,7 @@ function DriverView({ onLogin, userId }: { onLogin: () => void; userId?: string 
     }
   };
 
-  return <section className="page-section"><div className="page-heading"><div><span className="eyebrow">Espace partenaire</span><h1>Je suis livreur</h1></div><span className={profile?.approved ? "status-pill status-delivered" : "status-pill status-requested"}>{profile?.approved ? "Profil publié" : "À publier"}</span></div><div className="driver-hero"><div className="driver-hero-icon"><Truck size={27} /></div><div><span className="eyebrow">Votre activité</span><h2>Recevez les demandes autour de vous.</h2><p>Votre disponibilité reste sous votre contrôle. La position exacte du client n’est visible qu’avec une commande.</p></div></div><article className="availability-card"><div><span className="eyebrow">Statut en direct</span><h2>{profile?.available ? "Vous êtes visible" : "Vous êtes hors ligne"}</h2><p>{profile?.available ? "Les clients peuvent vous trouver dans votre zone." : "Enregistrez votre profil puis activez votre disponibilité."}</p></div><button className={profile?.available ? "availability-toggle on" : "availability-toggle"} onClick={() => void toggleAvailability()} aria-pressed={profile?.available ?? false}><span /></button></article><article className="driver-form-card"><div className="section-heading"><div><span className="eyebrow">Votre profil</span><h2>{profile ? "Modifier mes informations" : "Créer mon profil"}</h2></div><ShieldCheck size={19} className="verified-icon" /></div><label className="field-label" htmlFor="driver-name">Nom affiché</label><input id="driver-name" className="text-input" value={form.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} placeholder="Ex. Grâce Services" /><label className="field-label" htmlFor="driver-zone">Zone de livraison</label><input id="driver-zone" className="text-input" value={form.zone} onChange={event => setForm(current => ({ ...current, zone: event.target.value }))} placeholder="Ex. Akanda · La Sablière" /><label className="field-label" htmlFor="driver-phone">Téléphone WhatsApp</label><input id="driver-phone" className="text-input" type="tel" value={form.phone} onChange={event => setForm(current => ({ ...current, phone: event.target.value }))} placeholder="+241 ..." /><div className="form-row"><div><label className="field-label" htmlFor="driver-product">Contenant</label><input id="driver-product" className="text-input" value={form.product} onChange={event => setForm(current => ({ ...current, product: event.target.value }))} /></div><div><label className="field-label" htmlFor="driver-price">Prix FCFA</label><input id="driver-price" className="text-input" type="number" min="1" value={form.unitPrice} onChange={event => setForm(current => ({ ...current, unitPrice: event.target.value }))} /></div></div><button className="primary-button full" onClick={() => void save()} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer mon profil"}</button><p className="modal-note">Votre profil est publié dès son enregistrement. Vous pouvez désactiver votre disponibilité à tout moment.</p></article><section className="section-block driver-orders"><div className="section-heading"><div><span className="eyebrow">Commandes reçues</span><h2>{orders.length ? `${orders.length} demande${orders.length > 1 ? "s" : ""}` : "Aucune demande"}</h2></div><Bell size={18} color="var(--lagoon)" /></div>{orders.length === 0 ? <div className="empty-state compact"><div className="empty-icon"><PackageCheck size={24} /></div><p>Les nouvelles commandes ciblant votre profil apparaîtront ici.</p></div> : <div className="list-stack">{orders.map(order => <article className="order-card" key={order.id}><div className="order-card-top"><div><span className="eyebrow">Nouvelle demande</span><h2>{String(order.livreur.name || "Client Eau Rapide")}</h2></div><span className={`status-pill ${statusStyles[order.status as OrderStatus] || "status-requested"}`}>{order.status}</span></div><div className="order-route"><MapPin size={15} /><span>{order.address}</span></div><div className="order-details"><span>{order.quantity} × {String(order.livreur.product || "Eau")}</span><strong>{formatPrice(order.total)}</strong></div>{order.status !== "Livrée" && order.status !== "Annulée" && <div className="order-actions"><button className="secondary-small" onClick={() => void updateFirebaseOrderStatus(order.id!, order.status === "Demandée" ? "Acceptée" : order.status === "Acceptée" ? "En route" : "Livrée")}>{order.status === "Demandée" ? "Accepter" : order.status === "Acceptée" ? "Partir en livraison" : "Confirmer la livraison"}</button>{order.status === "Demandée" && <button className="ghost-small" onClick={() => void updateFirebaseOrderStatus(order.id!, "Annulée")}>Refuser</button>}</div>}</article>)}</div>}</section><p className="fine-print">Les commandes et votre disponibilité sont synchronisées avec Firebase.</p></section>;
+  return <section className="page-section"><div className="page-heading"><div><span className="eyebrow">Espace partenaire</span><h1>Je suis livreur</h1></div><span className={profile?.approved ? "status-pill status-delivered" : "status-pill status-requested"}>{profile?.approved ? "Profil publié" : "À publier"}</span></div><div className="driver-hero"><div className="driver-hero-icon"><Truck size={27} /></div><div><span className="eyebrow">Votre activité</span><h2>Recevez les demandes autour de vous.</h2><p>Votre disponibilité reste sous votre contrôle. La position exacte du client n’est visible qu’avec une commande.</p></div></div><article className="availability-card"><div><span className="eyebrow">Statut en direct</span><h2>{profile?.available ? "Vous êtes visible" : "Vous êtes hors ligne"}</h2><p>{profile?.available ? "Les clients peuvent vous trouver dans votre zone." : "Enregistrez votre profil puis activez votre disponibilité."}</p></div><button className={profile?.available ? "availability-toggle on" : "availability-toggle"} onClick={() => void toggleAvailability()} aria-pressed={profile?.available ?? false}><span /></button></article><article className="driver-form-card"><div className="section-heading"><div><span className="eyebrow">Votre profil</span><h2>{profile ? "Modifier mes informations" : "Créer mon profil"}</h2></div><ShieldCheck size={19} className="verified-icon" /></div><label className="field-label" htmlFor="driver-name">Nom affiché</label><input id="driver-name" className="text-input" value={form.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} placeholder="Ex. Grâce Services" /><label className="field-label" htmlFor="driver-zone">Zone de livraison</label><input id="driver-zone" className="text-input" value={form.zone} onChange={event => setForm(current => ({ ...current, zone: event.target.value }))} placeholder="Ex. Akanda · La Sablière" /><label className="field-label" htmlFor="driver-phone">Téléphone WhatsApp</label><input id="driver-phone" className="text-input" type="tel" value={form.phone} onChange={event => setForm(current => ({ ...current, phone: event.target.value }))} placeholder="+241 ..." /><div className="form-row"><div><label className="field-label" htmlFor="driver-product">Contenant</label><input id="driver-product" className="text-input" value={form.product} onChange={event => setForm(current => ({ ...current, product: event.target.value }))} /></div><div><label className="field-label" htmlFor="driver-price">Prix FCFA</label><input id="driver-price" className="text-input" type="number" min="1" value={form.unitPrice} onChange={event => setForm(current => ({ ...current, unitPrice: event.target.value }))} /></div></div><button className="primary-button full" onClick={() => void save()} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer mon profil"}</button><p className="modal-note">Votre profil est publié dès son enregistrement. Vous pouvez désactiver votre disponibilité à tout moment.</p></article><section className="section-block driver-orders"><div className="section-heading"><div><span className="eyebrow">Commandes reçues</span><h2>{orders.length ? `${orders.length} demande${orders.length > 1 ? "s" : ""}` : "Aucune demande"}</h2></div><Bell size={18} color="var(--lagoon)" /></div>{orders.length === 0 ? <div className="empty-state compact"><div className="empty-icon"><PackageCheck size={24} /></div><p>Les nouvelles commandes ciblant votre profil apparaîtront ici.</p></div> : <div className="list-stack">{orders.map(order => <article className="order-card" key={order.id}><div className="order-card-top"><div><span className="eyebrow">Commande reçue</span><h2>Commande #{(order.id || "").slice(-4)}</h2></div><span className={`status-pill ${statusStyles[order.status as OrderStatus] || "status-requested"}`}>{order.status}</span></div><div className="order-route"><MapPin size={15} /><span>{order.address}</span></div><div className="order-details"><span>{order.quantity} × {String(order.livreur.product || "Eau")}</span><strong>{formatPrice(order.total)}</strong></div>{order.status !== "Livrée" && order.status !== "Annulée" && <div className="order-actions"><button className="secondary-small" onClick={() => void changeOrderStatus(order, order.status === "Demandée" ? "Acceptée" : order.status === "Acceptée" ? "En route" : "Livrée")}>{order.status === "Demandée" ? "Accepter" : order.status === "Acceptée" ? "Partir en livraison" : "Confirmer la livraison"}</button>{order.status === "Demandée" && <button className="ghost-small" onClick={() => void changeOrderStatus(order, "Annulée")}>Refuser</button>}</div>}</article>)}</div>}</section><p className="fine-print">Les commandes et votre disponibilité sont synchronisées avec Firebase.</p></section>;
 }
 
 function ProfileView({ userName, onLogin, onOpenSettings }: { userName?: string | null; onLogin: () => void; onOpenSettings: (section: SettingsSection) => void }) {
@@ -447,9 +451,7 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
   const [customerSettings, setCustomerSettings] = useState<CustomerSettings>({ addresses: [], defaultAddress: "", favoriteDriverIds: [] });
-  const [orders, setOrders] = useState<Order[]>(() => {
-    try { return JSON.parse(localStorage.getItem("eau-rapide-orders") || "[]") as Order[]; } catch { return []; }
-  });
+  const [orders, setOrders] = useState<Order[]>([]);
   const { data: user } = trpc.auth.me.useQuery();
   const livreursQuery = trpc.marketplace.livreurs.useQuery();
   const [availableDrivers, setAvailableDrivers] = useState<FirebaseDriver[]>([]);
@@ -474,10 +476,6 @@ export default function Home() {
   }, [availableDrivers, livreursQuery.data]);
 
   useEffect(() => {
-    localStorage.setItem("eau-rapide-orders", JSON.stringify(orders));
-  }, [orders]);
-
-  useEffect(() => {
     if (!menuOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
@@ -494,7 +492,7 @@ export default function Home() {
   }, [firebaseUser]);
 
   useEffect(() => {
-    if (!firebaseUser) return;
+    if (!firebaseUser) { setOrders([]); return; }
     return observeCustomerOrders(firebaseUser.uid, remoteOrders => {
       setOrders(remoteOrders.map(order => ({
         id: order.id || `ER-${Date.now()}`,
@@ -569,30 +567,42 @@ export default function Home() {
     );
   };
   const confirmOrder = async (livreur: Livreur, quantity: number, address: string) => {
-    const order: Order = { id: `ER-${Date.now()}`, livreur, quantity, address, total: livreur.unitPrice * quantity + 1000, status: "Demandée", createdAt: new Date().toISOString() };
-    if (firebaseUser) {
-      try {
-        const id = await createFirebaseOrder({ customerId: firebaseUser.uid, driverId: livreur.id, livreur: livreur as unknown as Record<string, unknown>, quantity, address, total: order.total, status: order.status });
-        order.id = id;
-      } catch {
-        toast.error("La commande n’a pas pu être synchronisée.");
-        return;
-      }
+    if (!firebaseUser) {
+      toast("Connectez-vous pour envoyer une vraie commande.");
+      login();
+      return;
     }
-    setOrders(current => [order, ...current]);
-    setSelectedLivreur(null);
-    setActiveTab("commandes");
-    toast.success("Demande envoyée", { description: `${livreur.name} va confirmer votre livraison.` });
+    try {
+      await createFirebaseOrder({
+        customerId: firebaseUser.uid,
+        driverId: livreur.id,
+        livreur: livreur as unknown as Record<string, unknown>,
+        quantity,
+        address,
+        total: livreur.unitPrice * quantity + 1000,
+        status: "Demandée",
+      });
+      setSelectedLivreur(null);
+      setActiveTab("commandes");
+      toast.success("Demande envoyée", { description: `${livreur.name} va confirmer votre livraison.` });
+    } catch {
+      toast.error("La commande n’a pas pu être envoyée. Vérifiez votre connexion ou la disponibilité du livreur.");
+    }
   };
-  const advanceOrder = (id: string) => {
-    const current = orders.find(order => order.id === id);
-    if (!current) return;
-    const status = current.status === "Demandée" ? "Acceptée" : current.status === "Acceptée" ? "En route" : "Livrée";
-    if (firebaseUser && !id.startsWith("ER-")) void updateFirebaseOrderStatus(id, status).catch(() => toast.error("Mise à jour impossible"));
-    setOrders(list => list.map(order => order.id !== id ? order : { ...order, status }));
+  const cancelOrder = async (id: string) => {
+    if (!firebaseUser) {
+      toast.error("Connectez-vous pour gérer vos commandes.");
+      login();
+      return;
+    }
+    try {
+      await updateFirebaseOrderStatus(id, "Annulée");
+      toast.success("Demande annulée");
+    } catch {
+      toast.error("Impossible d’annuler la demande. Elle a peut-être déjà été prise en charge.");
+    }
   };
-  const cancelOrder = (id: string) => { if (firebaseUser && !id.startsWith("ER-")) void updateFirebaseOrderStatus(id, "Annulée"); setOrders(current => current.map(order => order.id === id ? { ...order, status: "Annulée" } : order)); toast("Commande annulée"); };
 
   const displayName = firebaseUser?.email || firebaseUser?.phoneNumber || user?.name;
-  return <div className="app-shell"><Header userName={displayName} onLogin={login} onOpenMenu={() => setMenuOpen(true)} /><main className="app-main"><div className="mode-switch" role="tablist" aria-label="Type d’espace"><button className={mode === "client" ? "mode-button active" : "mode-button"} onClick={() => { setMode("client"); setActiveTab("accueil"); }}><ShoppingBag size={15} /> Je cherche de l’eau</button><button className={mode === "livreur" ? "mode-button active" : "mode-button"} onClick={() => { setMode("livreur"); setActiveTab("profil"); }}><Truck size={15} /> Je suis livreur</button></div>{mode === "livreur" ? <DriverView onLogin={login} userId={firebaseUser?.uid} /> : activeTab === "accueil" ? <ClientHome livreurs={livreurs} onOrder={setSelectedLivreur} onLocate={locate} locationLabel={locationLabel} favoriteIds={customerSettings.favoriteDriverIds} onToggleFavorite={toggleFavorite} /> : activeTab === "commandes" ? <OrdersView orders={orders} onAdvance={advanceOrder} onCancel={cancelOrder} /> : <ProfileView userName={displayName} onLogin={login} onOpenSettings={openSettings} />}</main><BottomNav activeTab={activeTab} onChange={setActiveTab} />{menuOpen && <div className="account-drawer-backdrop" onClick={() => setMenuOpen(false)}><aside className="account-drawer" role="dialog" aria-modal="true" aria-label="Menu Eau Rapide" onClick={event => event.stopPropagation()}><div className="account-drawer-header"><div className="account-drawer-brand"><BrandMark /><div><strong>Eau Rapide</strong><span>{displayName || "Votre espace"}</span></div></div><button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu"><X size={19} /></button></div><div className="account-drawer-section"><span className="eyebrow">Navigation</span><button onClick={() => navigateFromMenu("accueil")}><Navigation size={18} /><span>Accueil</span><ChevronRight size={17} /></button><button onClick={() => navigateFromMenu("commandes")}><PackageCheck size={18} /><span>Mes commandes</span><ChevronRight size={17} /></button><button onClick={() => navigateFromMenu("profil")}><UserRound size={18} /><span>Mon espace</span><ChevronRight size={17} /></button><button onClick={() => navigateFromMenu("livreur")}><Truck size={18} /><span>Je suis livreur</span><ChevronRight size={17} /></button></div><div className="account-drawer-section muted-section"><span className="eyebrow">Prochainement</span><div className="drawer-coming-soon"><Bell size={18} /><span>Centre de notifications</span><small>Bientôt</small></div><div className="drawer-coming-soon"><MessageCircle size={18} /><span>Centre d’aide</span><small>Bientôt</small></div></div><div className="account-drawer-footer">{firebaseUser ? <button className="drawer-logout" onClick={() => void logout()}><LogOut size={18} /><span>Déconnexion</span></button> : <button className="drawer-login" onClick={login}><UserRound size={18} /><span>Se connecter</span></button>}<p>Version pilote · Eau Rapide</p></div></aside></div>}{selectedLivreur && <OrderModal livreur={selectedLivreur} onClose={() => setSelectedLivreur(null)} onConfirm={(quantity, address) => void confirmOrder(selectedLivreur, quantity, address)} defaultAddress={customerSettings.defaultAddress} />}{authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}{settingsSection && <AccountSettingsModal section={settingsSection} settings={customerSettings} livreurs={livreurs} onClose={() => setSettingsSection(null)} onSave={persistCustomerSettings} />}</div>;
+  return <div className="app-shell"><Header userName={displayName} onLogin={login} onOpenMenu={() => setMenuOpen(true)} /><main className="app-main"><div className="mode-switch" role="tablist" aria-label="Type d’espace"><button className={mode === "client" ? "mode-button active" : "mode-button"} onClick={() => { setMode("client"); setActiveTab("accueil"); }}><ShoppingBag size={15} /> Je cherche de l’eau</button><button className={mode === "livreur" ? "mode-button active" : "mode-button"} onClick={() => { setMode("livreur"); setActiveTab("profil"); }}><Truck size={15} /> Je suis livreur</button></div>{mode === "livreur" ? <DriverView onLogin={login} userId={firebaseUser?.uid} /> : activeTab === "accueil" ? <ClientHome livreurs={livreurs} onOrder={setSelectedLivreur} onLocate={locate} locationLabel={locationLabel} favoriteIds={customerSettings.favoriteDriverIds} onToggleFavorite={toggleFavorite} /> : activeTab === "commandes" ? <OrdersView orders={orders} onCancel={cancelOrder} /> : <ProfileView userName={displayName} onLogin={login} onOpenSettings={openSettings} />}</main><BottomNav activeTab={activeTab} onChange={setActiveTab} />{menuOpen && <div className="account-drawer-backdrop" onClick={() => setMenuOpen(false)}><aside className="account-drawer" role="dialog" aria-modal="true" aria-label="Menu Eau Rapide" onClick={event => event.stopPropagation()}><div className="account-drawer-header"><div className="account-drawer-brand"><BrandMark /><div><strong>Eau Rapide</strong><span>{displayName || "Votre espace"}</span></div></div><button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Fermer le menu"><X size={19} /></button></div><div className="account-drawer-section"><span className="eyebrow">Navigation</span><button onClick={() => navigateFromMenu("accueil")}><Navigation size={18} /><span>Accueil</span><ChevronRight size={17} /></button><button onClick={() => navigateFromMenu("commandes")}><PackageCheck size={18} /><span>Mes commandes</span><ChevronRight size={17} /></button><button onClick={() => navigateFromMenu("profil")}><UserRound size={18} /><span>Mon espace</span><ChevronRight size={17} /></button><button onClick={() => navigateFromMenu("livreur")}><Truck size={18} /><span>Je suis livreur</span><ChevronRight size={17} /></button></div><div className="account-drawer-section muted-section"><span className="eyebrow">Prochainement</span><div className="drawer-coming-soon"><Bell size={18} /><span>Centre de notifications</span><small>Bientôt</small></div><div className="drawer-coming-soon"><MessageCircle size={18} /><span>Centre d’aide</span><small>Bientôt</small></div></div><div className="account-drawer-footer">{firebaseUser ? <button className="drawer-logout" onClick={() => void logout()}><LogOut size={18} /><span>Déconnexion</span></button> : <button className="drawer-login" onClick={login}><UserRound size={18} /><span>Se connecter</span></button>}<p>Version pilote · Eau Rapide</p></div></aside></div>}{selectedLivreur && <OrderModal livreur={selectedLivreur} onClose={() => setSelectedLivreur(null)} onConfirm={(quantity, address) => void confirmOrder(selectedLivreur, quantity, address)} defaultAddress={customerSettings.defaultAddress} />}{authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}{settingsSection && <AccountSettingsModal section={settingsSection} settings={customerSettings} livreurs={livreurs} onClose={() => setSettingsSection(null)} onSave={persistCustomerSettings} />}</div>;
 }
