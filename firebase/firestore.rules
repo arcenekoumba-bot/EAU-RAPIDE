@@ -10,62 +10,118 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
+    function validDriverProfile(data) {
+      return data.name is string
+        && data.name.size() > 1
+        && data.name.size() <= 80
+        && data.zone is string
+        && data.zone.size() > 1
+        && data.zone.size() <= 120
+        && data.phone is string
+        && data.phone.size() >= 8
+        && data.phone.size() <= 24
+        && data.product is string
+        && data.product.size() > 0
+        && data.product.size() <= 80
+        && data.unitPrice is number
+        && data.unitPrice > 0
+        && data.unitPrice <= 10000000
+        && data.available is bool
+        && data.approved == true
+        && data.rating is number
+        && data.deliveries is number;
+    }
+
     match /users/{userId} {
       allow create, read, update: if isOwner(userId);
       allow delete: if false;
     }
 
     match /drivers/{driverId} {
-      // Les profils publiés et disponibles sont consultables sans compte
-      // pour permettre aux clients de découvrir les livreurs.
+      // Les profils publiés et disponibles sont visibles par les clients.
       allow read: if isOwner(driverId)
         || (resource.data.approved == true && resource.data.available == true);
-      // L'inscription livreur est en libre-service : le propriétaire peut
-      // publier son profil, mais pas modifier les statistiques de confiance.
+
+      // L'inscription reste libre-service. "Publié" ne signifie pas
+      // qu'une vérification d'identité a été effectuée.
       allow create: if isOwner(driverId)
-        && request.resource.data.approved == true
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 1
-        && request.resource.data.zone is string
-        && request.resource.data.zone.size() > 1
-        && request.resource.data.phone is string
-        && request.resource.data.phone.size() >= 8
-        && request.resource.data.unitPrice is number
-        && request.resource.data.unitPrice > 0
-        && request.resource.data.available is bool
+        && request.resource.data.keys().hasOnly([
+          'name', 'zone', 'phone', 'product', 'unitPrice',
+          'available', 'approved', 'rating', 'deliveries', 'updatedAt'
+        ])
+        && validDriverProfile(request.resource.data)
         && request.resource.data.rating == 0
         && request.resource.data.deliveries == 0;
+
       allow update: if isOwner(driverId)
-        && request.resource.data.approved == true
+        && request.resource.data.keys().hasOnly([
+          'name', 'zone', 'phone', 'product', 'unitPrice',
+          'available', 'approved', 'rating', 'deliveries', 'updatedAt'
+        ])
+        && validDriverProfile(request.resource.data)
+        && request.resource.data.approved == resource.data.approved
         && request.resource.data.rating == resource.data.rating
         && request.resource.data.deliveries == resource.data.deliveries;
+
       allow delete: if false;
     }
 
     match /orders/{orderId} {
-      allow create: if signedIn()
+      function assignedDriverPath() {
+        return /databases/$(database)/documents/drivers/$(request.resource.data.driverId);
+      }
+
+      function validNewOrder() {
+        return request.resource.data.keys().hasOnly([
+          'customerId', 'driverId', 'livreur', 'quantity',
+          'address', 'total', 'status', 'createdAt'
+        ])
         && request.resource.data.customerId == request.auth.uid
-        && request.resource.data.status == 'Demandée';
+        && request.resource.data.driverId is string
+        && request.resource.data.livreur is map
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 1
+        && request.resource.data.quantity <= 50
+        && request.resource.data.address is string
+        && request.resource.data.address.size() > 2
+        && request.resource.data.address.size() <= 300
+        && request.resource.data.total is number
+        && request.resource.data.status == 'Demandée'
+        && request.resource.data.createdAt == request.time
+        && exists(assignedDriverPath())
+        && get(assignedDriverPath()).data.approved == true
+        && get(assignedDriverPath()).data.available == true
+        && request.resource.data.livreur.name == get(assignedDriverPath()).data.name
+        && request.resource.data.livreur.product == get(assignedDriverPath()).data.product
+        && request.resource.data.livreur.unitPrice == get(assignedDriverPath()).data.unitPrice
+        && request.resource.data.total
+          == get(assignedDriverPath()).data.unitPrice * request.resource.data.quantity + 1000;
+      }
+
+      allow create: if signedIn() && validNewOrder();
 
       allow read: if signedIn()
         && (resource.data.customerId == request.auth.uid
           || resource.data.driverId == request.auth.uid);
 
-      // Le client peut annuler sa commande demandée. Le livreur peut faire évoluer
-      // le statut d'une commande qui lui est attribuée. Les règles finales seront
-      // renforcées avec l'authentification des rôles dans l'incrément suivant.
+      // Le client ne peut annuler que sa demande encore en attente.
       allow update: if signedIn()
-        && ((resource.data.customerId == request.auth.uid
-          && request.resource.data.customerId == resource.data.customerId
-          && request.resource.data.driverId == resource.data.driverId
-          && request.resource.data.status == 'Annulée')
-        || (resource.data.driverId == request.auth.uid
-          && request.resource.data.driverId == resource.data.driverId
-          && request.resource.data.customerId == resource.data.customerId
-          && request.resource.data.total == resource.data.total
-          && request.resource.data.address == resource.data.address
-          && request.resource.data.quantity == resource.data.quantity
-          && request.resource.data.status in ['Acceptée', 'En route', 'Livrée', 'Annulée']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && (
+          (resource.data.customerId == request.auth.uid
+            && resource.data.status == 'Demandée'
+            && request.resource.data.status == 'Annulée')
+          ||
+          (resource.data.driverId == request.auth.uid
+            && (
+              (resource.data.status == 'Demandée'
+                && request.resource.data.status in ['Acceptée', 'Annulée'])
+              || (resource.data.status == 'Acceptée'
+                && request.resource.data.status == 'En route')
+              || (resource.data.status == 'En route'
+                && request.resource.data.status == 'Livrée')
+            ))
+        );
 
       allow delete: if false;
     }
