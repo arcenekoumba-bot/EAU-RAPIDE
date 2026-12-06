@@ -36,9 +36,23 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const firebaseAuth = getAuth(app);
 export const firestore = getFirestore(app);
 
+// Le lien d'aperçu de cette branche partage encore le projet Firebase de production.
+// Tant qu'un projet Firebase de test n'est pas configuré, ses écritures sont bloquées.
+export const isStagingPreview = typeof window !== "undefined"
+  && window.location.hostname.includes("git-staging-production-readi");
+
+function assertFirestoreWritesAllowed() {
+  if (isStagingPreview) {
+    throw new Error("Les écritures sont désactivées sur l'aperçu tant qu'un Firebase de test n'est pas configuré.");
+  }
+}
+
 export const observeFirebaseUser = (callback: (user: User | null) => void) => onAuthStateChanged(firebaseAuth, callback);
 export const loginWithEmail = (email: string, password: string) => signInWithEmailAndPassword(firebaseAuth, email, password);
-export const registerWithEmail = (email: string, password: string) => createUserWithEmailAndPassword(firebaseAuth, email, password);
+export const registerWithEmail = (email: string, password: string) => {
+  assertFirestoreWritesAllowed();
+  return createUserWithEmailAndPassword(firebaseAuth, email, password);
+};
 export const logoutFromFirebase = () => signOut(firebaseAuth);
 
 export type CustomerSettings = {
@@ -59,6 +73,7 @@ export function observeCustomerSettings(userId: string, callback: (settings: Cus
 }
 
 export async function saveCustomerSettings(userId: string, settings: CustomerSettings) {
+  assertFirestoreWritesAllowed();
   await setDoc(doc(firestore, "users", userId), {
     ...settings,
     updatedAt: serverTimestamp(),
@@ -92,6 +107,7 @@ export type FirebaseDriver = {
 };
 
 export async function createFirebaseOrder(order: Omit<FirebaseOrder, "id" | "createdAt">) {
+  assertFirestoreWritesAllowed();
   const ref = await addDoc(collection(firestore, "orders"), { ...order, createdAt: serverTimestamp() });
   return ref.id;
 }
@@ -108,6 +124,7 @@ export function observeCustomerOrders(userId: string, callback: (orders: Firebas
 }
 
 export async function updateFirebaseOrderStatus(orderId: string, status: string) {
+  assertFirestoreWritesAllowed();
   await updateDoc(doc(firestore, "orders", orderId), { status });
 }
 
@@ -133,6 +150,7 @@ export function observeAvailableDrivers(callback: (drivers: FirebaseDriver[]) =>
 }
 
 export async function saveDriverProfile(userId: string, profile: Omit<FirebaseDriver, "id" | "updatedAt" | "approved" | "rating" | "deliveries">) {
+  assertFirestoreWritesAllowed();
   const existing = await getDoc(doc(firestore, "drivers", userId));
   const current = existing.exists() ? existing.data() : {};
   await setDoc(doc(firestore, "drivers", userId), {
@@ -146,6 +164,7 @@ export async function saveDriverProfile(userId: string, profile: Omit<FirebaseDr
 }
 
 export async function setDriverAvailability(userId: string, available: boolean) {
+  assertFirestoreWritesAllowed();
   await updateDoc(doc(firestore, "drivers", userId), { available, updatedAt: serverTimestamp() });
 }
 
